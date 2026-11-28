@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Ahorro e Inversión con Interés Compuesto</title>
+  <meta name="description" content="Simulador web de ahorro con interés compuesto. Proyecto ABPro de Funciones y Matrices, carrera Analista Programador.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="hero">
+    <div class="contenedor">
+      <p class="etiqueta">Proyecto ABPro · Funciones y Matrices</p>
+      <h1>Simulador de Ahorro e Inversión con Interés Compuesto</h1>
+      <p class="bajada">Ingresa tus datos y descubre cuánto puede crecer tu ahorro con el tiempo, cuánto pierde por la inflación y cuánto cuesta postergar el inicio.</p>
+      <div class="ejemplos">
+        <span>Cargar un ejemplo:</span>
+        <button type="button" data-ejemplo="presentacion">$30.000 al mes durante 10 años</button>
+        <button type="button" data-ejemplo="p4">Empezar a los 20 y ahorrar hasta los 65</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="contenedor">
+
+    <!-- Datos de contexto (diapositiva 2) -->
+    <section class="contexto" aria-label="Datos de contexto">
+      <div class="dato"><strong>&lt; 40 %</strong><span>de las personas ahorró en el último año; en 2016 era el 70 % (<a href="https://www.cmfchile.cl/portal/prensa/615/articles-86985_doc_pdf.pdf" target="_blank" rel="noopener">CMF, 2024</a>)</span></div>
+      <div class="dato"><strong>12,2 vs. 13</strong><span>puntos de educación financiera: Chile vs. promedio OCDE (<a href="https://www.cmfchile.cl/portal/prensa/615/w3-article-76235.html" target="_blank" rel="noopener">CMF, 2023</a>)</span></div>
+      <div class="dato"><strong>4,5 %</strong><span>de inflación a doce meses, octubre de 2026 (<a href="https://www.ine.gob.cl/docs/default-source/índice-de-precios-al-consumidor/boletines/español/2026/boletin-índice-de-precios-al-consumidor-octubre-2026.pdf" target="_blank" rel="noopener">INE, 2026</a>)</span></div>
+    </section>
+
+    <!-- Calculadora: entradas y resultado -->
+    <section class="calculadora">
+      <form class="panel" id="formulario" autocomplete="off" onsubmit="return false">
+        <h2 class="panel-titulo">Tus datos</h2>
+        <label class="fila">
+          <span>Monto inicial (CLP)</span>
+          <input type="number" id="montoInicial" min="0" step="10000" value="0" inputmode="numeric">
+        </label>
+        <label class="fila">
+          <span>Aporte mensual (CLP)</span>
+          <input type="number" id="aporteMensual" min="0" step="1000" value="30000" inputmode="numeric">
+        </label>
+        <label class="fila">
+          <span>Rentabilidad anual esperada (%)</span>
+          <input type="number" id="tasaAnual" min="0" max="30" step="0.1" value="6" inputmode="decimal">
+        </label>
+        <label class="fila">
+          <span>Años invirtiendo</span>
+          <input type="number" id="anos" min="1" max="60" step="1" value="10" inputmode="numeric">
+        </label>
+        <label class="fila">
+          <span>Tu edad actual</span>
+          <input type="number" id="edad" min="10" max="90" step="1" value="20" inputmode="numeric">
+        </label>
+        <label class="fila">
+          <span>Inflación anual esperada (%)</span>
+          <input type="number" id="inflacion" min="0" max="30" step="0.1" value="4.5" inputmode="decimal">
+        </label>
+        <p class="nota">La inflación sugerida (4,5 %) es la variación del IPC a doce meses de octubre de 2026 según el INE. La tasa mensual es la tasa anual dividida por 12 (capitalización mensual de los aportes).</p>
+      </form>
+
+      <div class="panel">
+        <h2 class="panel-titulo">Resultado</h2>
+        <div class="fila-res"><span>Total que aportaste</span><strong id="resAportado">—</strong></div>
+        <div class="fila-res destacado"><span>Valor final de tu inversión</span><strong id="resFinal">—</strong></div>
+        <div class="fila-res"><span>Intereses ganados</span><strong id="resIntereses">—</strong></div>
+        <div class="fila-res"><span>% del resultado que son intereses</span><strong id="resPorcentaje">—</strong></div>
+        <div class="fila-res"><span>Valor final en pesos de hoy (descontando inflación)</span><strong id="resReal">—</strong></div>
+        <div class="fila-res"><span>Rentabilidad real anual</span><strong id="resRentReal">—</strong></div>
+        <div class="fila-res"><span>Edad al terminar</span><strong id="resEdad">—</strong></div>
+        <p class="verificacion" id="verificacion"></p>
+        <p class="nota">Los aportes también pierden valor con la inflación, por eso el valor en pesos de hoy puede quedar bajo el total aportado.</p>
+      </div>
+    </section>
+
+    <!-- (a) Evolución año a año: preguntas 1 y 2 -->
+    <section class="bloque">
+      <h2>Evolución de tu ahorro año a año</h2>
+      <p class="explica">Cada año el capital se multiplica por (1 + r), así que sus valores forman una <b>sucesión geométrica</b>. Los aportes mensuales se suman con una <b>sumatoria</b> (serie geométrica).</p>
+      <div id="graficoEvolucion" class="grafico"></div>
+      <details>
+        <summary>Ver tabla año a año</summary>
+        <div class="tabla-scroll">
+          <table id="tablaAnual">
+            <thead><tr><th>Año</th><th>Edad</th><th>Aportado</th><th>Valor de la inversión</th><th>Intereses</th><th>En pesos de hoy</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- (b) Interés simple vs. compuesto: pregunta 3 -->
+    <section class="bloque">
+      <h2>Interés simple vs. interés compuesto</h2>
+      <p class="explica">Con interés simple el capital crece en línea recta (<b>sucesión aritmética</b>); con interés compuesto crece de forma exponencial (<b>sucesión geométrica</b>).</p>
+      <label class="fila-inline">
+        <span>Depósito único de referencia (CLP)</span>
+        <input type="number" id="depositoReferencia" min="0" step="10000" value="1000000" inputmode="numeric">
+      </label>
+      <div id="graficoSimple" class="grafico"></div>
+      <div class="tarjetas tres">
+        <div class="tarjeta"><span>Interés simple</span><strong id="resSimple">—</strong></div>
+        <div class="tarjeta"><span>Interés compuesto</span><strong id="resCompuesto">—</strong></div>
+        <div class="tarjeta acento"><span>Diferencia</span><strong id="resDiferencia">—</strong></div>
+      </div>
+    </section>
+
+    <!-- (c) Empezar antes o después: pregunta 4 -->
+    <section class="bloque">
+      <h2>¿Qué pasa si empiezas antes o después?</h2>
+      <p class="explica">Mismo aporte y misma edad final; solo cambia cuándo empiezas. Como el modelo es exponencial, el tiempo es la variable que más influye.</p>
+      <div class="tarjetas tres" id="tarjetasInicio"></div>
+      <p class="conclusion" id="conclusionInicio"></p>
+    </section>
+
+    <!-- (d) Escenarios y matrices -->
+    <section class="bloque">
+      <h2>Escenarios: conservador, moderado y optimista</h2>
+      <p class="explica">Las tres tasas forman el vector r = (4 %, 6 %, 8 %). Los valores futuros se guardan en una <b>matriz M</b> (un arreglo bidimensional): cada fila es un escenario y cada columna un plazo.</p>
+      <div id="graficoEscenarios" class="grafico"></div>
+      <div class="matrices">
+        <div>
+          <h3>M · Valor futuro</h3>
+          <div class="tabla-scroll"><table id="tablaM"></table></div>
+        </div>
+        <div>
+          <h3>D = M − S · Intereses ganados</h3>
+          <div class="tabla-scroll"><table id="tablaD"></table></div>
+          <p class="nota" id="notaS"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Fórmulas y variables (diapositiva 9) -->
+    <section class="bloque">
+      <h2>¿Cómo se calcula?</h2>
+      <div class="formulas">
+        <div><span>Capital inicial (sucesión geométrica)</span><code>C(n) = C₀ · (1 + r)ⁿ</code></div>
+        <div><span>Aportes mensuales (sumatoria)</span><code>VF = Σ A·(1 + i)ᵏ = A · [(1 + i)ᵐ − 1] / i</code></div>
+        <div><span>Interés simple (lineal)</span><code>C(n) = C₀ · (1 + r · n)</code></div>
+        <div><span>Rentabilidad real</span><code>rr = (1 + r) / (1 + π) − 1</code></div>
+        <div><span>Valor en pesos de hoy</span><code>VF / (1 + π)ⁿ</code></div>
+        <div><span>Matrices</span><code>M = A · F &nbsp;·&nbsp; D = M − S</code></div>
+      </div>
+      <p class="variables"><b>C₀</b>: monto inicial ($) · <b>A</b>: aporte mensual ($) · <b>r</b>: tasa anual en decimal · <b>i = r/12</b>: tasa mensual · <b>n</b>: años · <b>m = 12n</b>: número de aportes · <b>π</b>: inflación anual · <b>rr</b>: rentabilidad real</p>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="contenedor">
+      <p><b>Proyecto ABPro, Etapa 3</b> · Funciones y Matrices (MVFM01) · Analista Programador</p>
+      <p>Desarrollado por Fernando Rivera, Iván Sarmiento, Jasna Pino y Arturo Gangas.</p>
+      <p class="fuentes">Fuentes: Díaz Mata, A. y Aguilera Gómez, V. M. (2013). <i>Matemáticas financieras</i> (5.ª ed.). McGraw-Hill · Stewart, J., Redlin, L. y Watson, S. (2017). <i>Precálculo</i> (7.ª ed.). Cengage · <a href="https://www.cmfchile.cl/portal/prensa/615/w3-article-76235.html" target="_blank" rel="noopener">CMF (2023)</a> · <a href="https://www.cmfchile.cl/portal/prensa/615/articles-86985_doc_pdf.pdf" target="_blank" rel="noopener">Piedrabuena (2024)</a> · <a href="https://www.ine.gob.cl/docs/default-source/índice-de-precios-al-consumidor/boletines/español/2026/boletin-índice-de-precios-al-consumidor-octubre-2026.pdf" target="_blank" rel="noopener">INE (2026)</a> · <a href="https://developer.mozilla.org/es/docs/Web/JavaScript/Referencia/Objetos_globales/Math/pow" target="_blank" rel="noopener">MDN: Math.pow()</a></p>
+      <p class="aviso">Simulación con fines educativos. Las rentabilidades no están garantizadas y no constituye asesoría financiera.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
